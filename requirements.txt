@@ -1,5 +1,5 @@
 ortools==9.15.6755
-fastapi==0.165.2
+fastapi==0.168.1
 uvicorn[standard]==0.56.0
 pydantic==2.14.4
 python-dotenv==1.2.4
