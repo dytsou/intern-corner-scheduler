@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import PairInput from './PairInput';
+import RosterImport from './RosterImport';
 
 function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
   const [participants, setParticipants] = useState('');
@@ -8,6 +9,7 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
   const [timeLimit, setTimeLimit] = useState(60);
   const [sameOncePairs, setSameOncePairs] = useState([]);
   const [neverTogetherPairs, setNeverTogetherPairs] = useState([]);
+  const [imported, setImported] = useState(null);
   const nextPairId = useRef(0);
 
   const handleSubmit = (e) => {
@@ -46,9 +48,23 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
         )
         .map((pair) => ({ u: pair.u, v: pair.v })),
       time_limit_seconds: timeLimit,
+      roster: imported?.roster,
     };
 
     onSubmit(formData);
+  };
+
+  const handleRosterImport = (parsed) => {
+    const toFormPairs = (pairs) =>
+      pairs.map(([u, v]) => ({ id: nextPairId.current++, u, v }));
+
+    setImported(parsed);
+    setParticipants(parsed.roster.length);
+    if (parsed.hosts > 0) {
+      setTables(parsed.hosts);
+    }
+    setSameOncePairs(toFormPairs(parsed.same_once_pairs));
+    setNeverTogetherPairs(toFormPairs(parsed.never_together_pairs));
   };
 
   const addSameOncePair = () => {
@@ -100,6 +116,12 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
         className={loading ? 'loading' : ''}
         aria-busy={loading}
       >
+        <RosterImport
+          imported={imported}
+          onImport={handleRosterImport}
+          onClear={() => setImported(null)}
+        />
+
         <div className="parameter-grid">
           <div className="form-group">
             <label htmlFor="participants">Number of Participants</label>
@@ -110,11 +132,14 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
               min="1"
               required
               aria-describedby="participants-help"
+              readOnly={Boolean(imported)}
               value={participants}
               onChange={(e) => setParticipants(e.target.value)}
             />
             <small id="participants-help">
-              Total number of participants (1..a)
+              {imported
+                ? 'Set by the roster. Clear the roster to change it.'
+                : 'Total number of participants (1..a)'}
             </small>
           </div>
 
@@ -193,6 +218,7 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
                   pair={pair}
                   pairLabel={`Same-once pair ${index + 1}`}
                   helpId="same-once-help"
+                  roster={imported?.roster}
                   onChange={(field, value) =>
                     updateSameOncePair(index, field, value)
                   }
@@ -224,6 +250,7 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
                   pair={pair}
                   pairLabel={`Never-together pair ${index + 1}`}
                   helpId="never-together-help"
+                  roster={imported?.roster}
                   onChange={(field, value) =>
                     updateNeverTogetherPair(index, field, value)
                   }

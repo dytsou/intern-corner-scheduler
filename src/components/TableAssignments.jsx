@@ -1,3 +1,5 @@
+import { findName } from '../services/roster';
+
 function TableAssignments({ schedule, currentRound }) {
   const roundAssignments = schedule.assignments[currentRound];
 
@@ -28,7 +30,8 @@ function TableAssignments({ schedule, currentRound }) {
                       key={participant}
                       className={`participant-badge ${isHost ? 'host' : 'guest'}`}
                     >
-                      P{participant}
+                      {findName(schedule.roster, participant) ??
+                        `P${participant}`}
                       {isHost ? ' (Host)' : ''}
                     </span>
                   );

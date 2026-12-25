@@ -1,12 +1,36 @@
-function PairInput({ pair, pairLabel, helpId, onChange, onRemove }) {
-  const handleUChange = (e) => {
-    const value = e.target.value;
-    onChange('u', value === '' ? '' : Number.parseInt(value, 10) || '');
-  };
+function PairInput({ pair, pairLabel, helpId, roster, onChange, onRemove }) {
+  const renderParticipant = (field, label) => {
+    const props = {
+      className: `pair-${field}`,
+      'aria-label': label,
+      'aria-describedby': helpId,
+      value: pair[field] ?? '',
+      onChange: (e) =>
+        onChange(field, Number.parseInt(e.target.value, 10) || ''),
+    };
 
-  const handleVChange = (e) => {
-    const value = e.target.value;
-    onChange('v', value === '' ? '' : Number.parseInt(value, 10) || '');
+    if (roster) {
+      return (
+        <select {...props}>
+          <option value="">{label}</option>
+          {roster.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      );
+    }
+
+    return (
+      <input
+        {...props}
+        type="number"
+        placeholder={label}
+        min="1"
+        inputMode="numeric"
+      />
+    );
   };
 
   return (
@@ -15,29 +39,9 @@ function PairInput({ pair, pairLabel, helpId, onChange, onRemove }) {
       <span className="pair-label" aria-hidden="true">
         PAIR
       </span>
-      <input
-        type="number"
-        className="pair-u"
-        placeholder="Participant 1"
-        aria-label="Participant 1"
-        min="1"
-        inputMode="numeric"
-        aria-describedby={helpId}
-        value={pair.u === '' || pair.u === undefined ? '' : pair.u}
-        onChange={handleUChange}
-      />
+      {renderParticipant('u', 'Participant 1')}
       <span>×</span>
-      <input
-        type="number"
-        className="pair-v"
-        placeholder="Participant 2"
-        aria-label="Participant 2"
-        min="1"
-        inputMode="numeric"
-        aria-describedby={helpId}
-        value={pair.v === '' || pair.v === undefined ? '' : pair.v}
-        onChange={handleVChange}
-      />
+      {renderParticipant('v', 'Participant 2')}
       <button
         type="button"
         className="remove-pair"

@@ -123,6 +123,14 @@ pnpm preview
 
 The production output is written to `docs/`. The `public/_headers` file adds the COOP and COEP response headers needed for browser isolation.
 
+### Use a Roster
+
+1. Paste the [roster CSV](#input-roster-csv) in the form and select **Import roster**, or choose a `.csv` file.
+2. Check the counts, set the number of rounds, and generate the schedule.
+3. Select **Download CSV** in the results to save `schedule.csv`.
+
+An import replaces the participants and pairs in the form, and sets the tables when the roster marks a host.
+
 ### Cloudflare Pages Settings
 
 Connect the repository to Cloudflare Pages with these build settings:

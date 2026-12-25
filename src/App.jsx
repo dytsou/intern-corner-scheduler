@@ -34,7 +34,7 @@ function App() {
       const solverStatus = String(result.solver_status).toUpperCase();
 
       if (solverStatus === 'OPTIMAL' || solverStatus === 'FEASIBLE') {
-        setSchedule(result);
+        setSchedule({ ...result, roster: formData.roster });
         setStatusMessage(
           `Schedule generated locally. Solver status: ${solverStatus}.`
         );
