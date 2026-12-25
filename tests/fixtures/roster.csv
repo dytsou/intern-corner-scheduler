@@ -1,0 +1,7 @@
+Name,Department,Host,Same Once,never-together
+王小明,Surgery,,陳美玲,
+林雅婷,Medicine,1,,
+陳美玲,Surgery,no,王小明; 張志豪,
+"Lee, Amy",Pediatrics,Yes,,張志豪
+張志豪,Medicine,,,
+Bob,Surgery,0,,

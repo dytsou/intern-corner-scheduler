@@ -16,6 +16,40 @@ Interpretation:
 - Same-once pairs: each pair should be seated together in exactly one round if possible
 - Never-together pairs: must never be seated together
 
+## Input (roster CSV)
+To work with names, use a CSV file with one person per row. The program finds columns by header name, in any order, and ignores other columns.
+
+| Column | Alias | Meaning |
+| --- | --- | --- |
+| `name` | `姓名` | Required and unique |
+| `host` | `桌長` | `1`, `y`, `yes`, `true`, `v`, `x` or `是` marks a host. Empty, `0`, `n`, `no`, `false` or `否` does not. |
+| `same_once` | `同桌一次` | Names this person should meet once |
+| `never_together` | `不同桌` | Names this person must never sit with |
+
+- Separate several names in one cell with `;`, `；`, `、` or `,`. Put quotes around a cell that contains a comma.
+- A copy from a spreadsheet, with tabs between the cells, also works.
+- A plain list with one name per line and no header row also works. It marks no hosts.
+- The number of tables is the number of hosts, unless you set it.
+- The file must be UTF-8. In Excel, save it as "CSV UTF-8".
+
+This example has a schedule for 3 rounds:
+```csv
+name,host,same_once,never_together
+王小明,,陳美玲,
+林雅婷,1,,
+陳美玲,,張志豪,
+李怡君,1,,張志豪
+張志豪,,,
+陳冠宇,,,
+```
+
+The schedule CSV has one row per person in the order of the roster, and the table number for each round:
+```csv
+name,round_1,round_2,round_3
+王小明,2,1,2
+林雅婷,1,1,1
+```
+
 ## Output (stdout)
 JSON with fields:
 - `participants`, `tables`, `rounds`
@@ -24,6 +58,7 @@ JSON with fields:
 - `satisfied_same_once_pairs`, `unsatisfied_same_once_pairs`
 - `never_together_violations` (should be empty)
 - `objective_value`, `solver_status`
+- `roster`: the ID and name of each person, only with `--roster`
 
 ## Install
 ```bash
@@ -57,6 +92,16 @@ Or directly:
 ```bash
 cd python && python3 main.py < input.txt
 ```
+
+Use a roster CSV and write the schedule to a CSV file:
+```bash
+make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv"
+```
+
+- `--roster FILE`: read the roster from a file, or from stdin with `-`
+- `--rounds N`: number of rounds, required with `--roster`
+- `--tables N`: number of tables, needed when the roster marks no hosts
+- `--output FILE`: write the schedule CSV. This also works without `--roster`. When the solver finds no schedule, the program does not write the file and exits with code 1.
 
 ## Web Interface
 

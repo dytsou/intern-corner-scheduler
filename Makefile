@@ -27,9 +27,10 @@ run:
 run-down:
 	docker compose down
 
-# Run the Python CLI (usage: make run-cli < input.txt)
+# Run the Python CLI (usage: make run-cli < input.txt, or
+# make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv")
 run-cli:
-	cd python && ../.venv/bin/python main.py
+	.venv/bin/python python/main.py $(ARGS)
 
 # Run FastAPI development server (backend)
 serve: serve-backend
