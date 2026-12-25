@@ -381,6 +381,37 @@
   resize: vertical;
 }
 
+.form-group textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+
+.tab-list {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  min-height: 48px;
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 15px 15px 0 0;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 780;
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--line);
+  border-bottom-color: var(--accent-soft);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
 .form-group input[type='file'] {
   max-width: 100%;
   color: var(--muted);
