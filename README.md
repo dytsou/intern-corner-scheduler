@@ -56,9 +56,10 @@ JSON with fields:
 - `table_sizes`: balanced per table
 - `assignments`: list per round, each a list per table of participant IDs
 - `satisfied_same_once_pairs`, `unsatisfied_same_once_pairs`
-- `never_together_violations` (should be empty)
+- `never_together_violations` (empty unless a trade-off dropped a rule)
 - `objective_value`, `solver_status`
 - `roster`: the ID and name of each person, only with `--roster`
+- `tradeoff`, `repeated_pairs`: the rule that was bent and the pairs that meet more than once, only for a [trade-off](#trade-offs)
 
 ## Install
 ```bash
@@ -84,7 +85,7 @@ cat <<EOF | make run-cli
 1
 3 5
 1
-4 6
+1 4
 EOF
 ```
 
@@ -101,7 +102,28 @@ make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv"
 - `--roster FILE`: read the roster from a file, or from stdin with `-`
 - `--rounds N`: number of rounds, required with `--roster`
 - `--tables N`: number of tables, needed when the roster marks no hosts
-- `--output FILE`: write the schedule CSV. This also works without `--roster`. When the solver finds no schedule, the program does not write the file and exits with code 1.
+- `--output FILE`: write the schedule CSV. This also works without `--roster`.
+- `--tradeoff {repeat,never_together}`: the rule to bend when no schedule keeps every rule
+
+#### Trade-offs
+
+Sometimes no schedule keeps every rule, or the solver finds none within the time limit. The program then looks for a schedule that bends one kind of rule and keeps the others. The number of rounds never changes.
+
+| Kind | What bends |
+| --- | --- |
+| `repeat` | People may meet more than once, as few times as possible. |
+| `never_together` | Never-together rules may be dropped, as few as possible. |
+
+For example, these rules have no schedule, because 3 rounds seat every two guests together once:
+```bash
+printf '6 2 3\n1\n3 5\n1\n4 6\n' | make run-cli ARGS="--output schedule.csv"
+```
+
+The program lists each option with its cost on stderr. In a terminal, enter the number of the option. Otherwise, run the command again with `--tradeoff`. If you choose no option, the program does not write the file and exits with code 1.
+
+If this second search finds a schedule that keeps every rule after all, the program uses it as a normal result.
+
+The two options together take at most the time limit once more. A run without options does not look for trade-offs.
 
 ## Web Interface
 
@@ -171,7 +193,7 @@ Generate a schedule based on constraints.
     {"u": 3, "v": 5}
   ],
   "never_together_pairs": [
-    {"u": 4, "v": 6}
+    {"u": 1, "v": 4}
   ],
   "time_limit_seconds": 60
 }
@@ -187,13 +209,13 @@ Generate a schedule based on constraints.
   "table_sizes_per_round": [[3, 3], [3, 3], [3, 3]],
   "assignments": [
     [[1, 3, 5], [2, 4, 6]],
-    [[1, 4, 5], [2, 3, 6]],
+    [[1, 5, 6], [2, 3, 4]],
     [[1, 3, 6], [2, 4, 5]]
   ],
   "satisfied_same_once_pairs": [[3, 5]],
   "unsatisfied_same_once_pairs": [],
   "never_together_violations": [],
-  "objective_value": 1005,
+  "objective_value": 1017,
   "solver_status": "OPTIMAL"
 }
 ```

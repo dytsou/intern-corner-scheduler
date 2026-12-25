@@ -2,10 +2,18 @@ import argparse
 import sys
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from roster import parse_roster, schedule_to_csv
-from scheduler import schedule
+from scheduler import (
+    DEFAULT_TIME_LIMIT_SECONDS,
+    NO_TRADEOFF,
+    TRADEOFFS,
+    describe_failure,
+    describe_tradeoff,
+    is_solved,
+    schedule,
+)
 
 
 def parse_stdin() -> Tuple[int, int, int, List[Tuple[int, int]], List[Tuple[int, int]]]:
@@ -127,6 +135,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--rounds", metavar="N", type=int, help="number of rounds (required with --roster)")
     parser.add_argument("--tables", metavar="N", type=int, help="number of tables (default: hosts in the roster)")
     parser.add_argument("--output", metavar="FILE", help="write the schedule to this CSV file")
+    parser.add_argument(
+        "--tradeoff", choices=list(TRADEOFFS), help="the rule to bend when no schedule keeps every rule"
+    )
     args = parser.parse_args()
     if args.roster is None and (args.rounds is not None or args.tables is not None):
         parser.error("--rounds and --tables need --roster")
@@ -154,10 +165,51 @@ def _read_roster(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
     return tables, parsed
 
 
+def _choose_tradeoff(options: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    for number, option in enumerate(options, 1):
+        kind = option["tradeoff"]
+        print(
+            f"{number}. {TRADEOFFS[kind].label} (--tradeoff {kind}): {describe_tradeoff(option)}",
+            file=sys.stderr,
+        )
+    if not sys.stdin.isatty():
+        print("To use one of these, run again with its --tradeoff option.", file=sys.stderr)
+        return None
+    while True:
+        print("Enter a number, or press Enter to stop: ", end="", file=sys.stderr, flush=True)
+        answer = sys.stdin.readline().strip()
+        if not answer:
+            return None
+        if answer in map(str, range(1, len(options) + 1)):
+            return options[int(answer) - 1]
+
+
+def _offer_tradeoffs(
+    failed: Dict[str, Any], kind: Optional[str], solve: Callable[[str], Dict[str, Any]]
+) -> Dict[str, Any]:
+    """Return a schedule that breaks no rule, the chosen trade-off, or else the failed result."""
+    print(describe_failure(failed["solver_status"], DEFAULT_TIME_LIMIT_SECONDS), file=sys.stderr)
+    options = []
+    for candidate in [kind] if kind else TRADEOFFS:
+        option = solve(candidate)
+        if "tradeoff" not in option:
+            print("A schedule that keeps every rule was found after all.", file=sys.stderr)
+            return option
+        if is_solved(option):
+            options.append(option)
+        else:
+            print(f"{TRADEOFFS[candidate].label}: no schedule found.", file=sys.stderr)
+    if kind and options:
+        print(f"{TRADEOFFS[kind].label}: {describe_tradeoff(options[0])}", file=sys.stderr)
+        return options[0]
+    if options:
+        return _choose_tradeoff(options) or failed
+    if not kind:
+        print(NO_TRADEOFF, file=sys.stderr)
+    return failed
+
+
 def _write_csv(path: str, result: Dict[str, Any]) -> None:
-    status = result["solver_status"]
-    if status not in ("OPTIMAL", "FEASIBLE"):
-        sys.exit(f"No schedule found (solver status {status}). {path} was not written.")
     text = schedule_to_csv(result)
     try:
         # Excel needs the BOM to read Chinese names.
@@ -168,12 +220,13 @@ def _write_csv(path: str, result: Dict[str, Any]) -> None:
 
 def main() -> None:
     args = _parse_args()
+    has_options = len(sys.argv) > 1
     try:
-        roster = None
+        names = {}
         if args.roster is not None:
             b, parsed = _read_roster(args)
-            roster = parsed["roster"]
-            a, c = len(roster), args.rounds
+            names = {"roster": parsed["roster"]}
+            a, c = len(parsed["roster"]), args.rounds
             same_pairs, never_pairs = parsed["same_once_pairs"], parsed["never_together_pairs"]
         # If running interactively, guide the user with prompts.
         elif sys.stdin.isatty():
@@ -181,9 +234,13 @@ def main() -> None:
         else:
             a, b, c, same_pairs, never_pairs = parse_stdin()
         print("start scheduler")
-        result = schedule(a, b, c, same_pairs, never_pairs)
-        if roster:
-            result["roster"] = roster
+
+        def solve(tradeoff: Optional[str] = None) -> Dict[str, Any]:
+            return {**schedule(a, b, c, same_pairs, never_pairs, tradeoff=tradeoff), **names}
+
+        result = solve()
+        if has_options and not is_solved(result):
+            result = _offer_tradeoffs(result, args.tradeoff, solve)
         print(json.dumps(result, separators=(",", ":")))
     except Exception as exc:
         print(json.dumps({
@@ -193,6 +250,8 @@ def main() -> None:
             # The JSON line escapes Chinese names, so repeat the error in plain text.
             print(exc, file=sys.stderr)
         sys.exit(1)
+    if has_options and not is_solved(result):
+        sys.exit("No schedule was written.")
     if args.output is not None:
         _write_csv(args.output, result)
 

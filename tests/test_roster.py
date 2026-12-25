@@ -181,7 +181,7 @@ class TestCli:
         )
         assert result.returncode == 1
         assert json.loads(result.stdout.decode().splitlines()[-1])["solver_status"] == "INFEASIBLE"
-        assert "INFEASIBLE" in result.stderr.decode()
+        assert "No schedule can keep every rule" in result.stderr.decode()
         assert output.read_bytes() == b"keep me"
 
     @pytest.mark.parametrize("args, stdin, expected", [
