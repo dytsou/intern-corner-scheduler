@@ -1,8 +1,13 @@
-# Round-table Scheduler (CP-SAT)
-
-Python CLI and web interface using OR-Tools CP-SAT to generate round-table seating across rounds with fixed hosts, balanced tables, and pair-wise constraints.
+<div align="center">
+  <a href="https://github.com/dytsou/intern-corner-scheduler" target="_blank" rel="noopener noreferrer">
+    <img
+      src="public/social-preview.svg"
+    />
+  </a>
+</div>
 
 ## Input (stdin)
+
 - Line 1: `a b c`
 - Line 2: `d` (number of same-once pairs)
 - Next `d` lines: `e_i f_i`
@@ -10,6 +15,7 @@ Python CLI and web interface using OR-Tools CP-SAT to generate round-table seati
 - Next `x` lines: `y_i z_i`
 
 Interpretation:
+
 - `a`: participants 1..a
 - `b`: tables 1..b; participants 1..b are hosts, fixed at their table number each round
 - `c`: number of rounds
@@ -17,14 +23,17 @@ Interpretation:
 - Never-together pairs: must never be seated together
 
 ## Input (roster CSV)
+
 To work with names, use a CSV file with one person per row. The program finds columns by header name, in any order, and ignores other columns.
 
-| Column | Alias | Meaning |
-| --- | --- | --- |
-| `name` | `姓名` | Required and unique |
-| `host` | `桌長` | `1`, `y`, `yes`, `true`, `v`, `x` or `是` marks a host. Empty, `0`, `n`, `no`, `false` or `否` does not. |
-| `same_once` | `同桌一次` | Names this person should meet once |
-| `never_together` | `不同桌` | Names this person must never sit with |
+
+| Column           | Alias  | Meaning                                                                                                |
+| ---------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| `name`           | `姓名`   | Required and unique                                                                                    |
+| `host`           | `桌長`   | `1`, `y`, `yes`, `true`, `v`, `x` or `是` marks a host. Empty, `0`, `n`, `no`, `false` or `否` does not. |
+| `same_once`      | `同桌一次` | Names this person should meet once                                                                     |
+| `never_together` | `不同桌`  | Names this person must never sit with                                                                  |
+
 
 - Separate several names in one cell with `;`, `；`, `、` or `,`. Put quotes around a cell that contains a comma.
 - A copy from a spreadsheet, with tabs between the cells, also works.
@@ -33,6 +42,7 @@ To work with names, use a CSV file with one person per row. The program finds co
 - The file must be UTF-8. In Excel, save it as "CSV UTF-8".
 
 This example has a schedule for 3 rounds:
+
 ```csv
 name,host,same_once,never_together
 王小明,,陳美玲,
@@ -44,6 +54,7 @@ name,host,same_once,never_together
 ```
 
 The schedule CSV has one row per person in the order of the roster, and the table number for each round:
+
 ```csv
 name,round_1,round_2,round_3
 王小明,2,1,2
@@ -51,7 +62,9 @@ name,round_1,round_2,round_3
 ```
 
 ## Output (stdout)
+
 JSON with fields:
+
 - `participants`, `tables`, `rounds`
 - `table_sizes`: balanced per table
 - `assignments`: list per round, each a list per table of participant IDs
@@ -62,6 +75,7 @@ JSON with fields:
 - `tradeoff`, `repeated_pairs`: the rule that was bent and the pairs that meet more than once, only for a [trade-off](#trade-offs)
 
 ## Install
+
 ```bash
 make install
 ```
@@ -69,6 +83,7 @@ make install
 ## Run
 
 ### Docker development stack (web UI + separate API)
+
 ```bash
 make run          # builds and starts the web UI and the separate API in Docker
                   # web UI:  http://localhost:${WEB_PORT:-5173}
@@ -77,7 +92,9 @@ make run-down     # stop the Docker containers
 ```
 
 ### CLI
+
 Pipe input into the program:
+
 ```bash
 # example
 cat <<EOF | make run-cli
@@ -90,11 +107,13 @@ EOF
 ```
 
 Or directly:
+
 ```bash
 cd python && python3 main.py < input.txt
 ```
 
 Use a roster CSV and write the schedule to a CSV file:
+
 ```bash
 make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv"
 ```
@@ -109,12 +128,15 @@ make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv"
 
 Sometimes no schedule keeps every rule, or the solver finds none within the time limit. The program then looks for a schedule that bends one kind of rule and keeps the others. The number of rounds never changes.
 
-| Kind | What bends |
-| --- | --- |
-| `repeat` | People may meet more than once, as few times as possible. |
-| `never_together` | Never-together rules may be dropped, as few as possible. |
+
+| Kind             | What bends                                                |
+| ---------------- | --------------------------------------------------------- |
+| `repeat`         | People may meet more than once, as few times as possible. |
+| `never_together` | Never-together rules may be dropped, as few as possible.  |
+
 
 For example, these rules have no schedule, because 3 rounds seat every two guests together once:
+
 ```bash
 printf '6 2 3\n1\n3 5\n1\n4 6\n' | make run-cli ARGS="--output schedule.csv"
 ```
@@ -159,13 +181,15 @@ When no schedule keeps every rule, the page offers the same [trade-offs](#trade-
 
 Connect the repository to Cloudflare Pages with these build settings:
 
-| Setting | Value |
-| --- | --- |
-| Build command | `pnpm run build:cloudflare` |
-| Build output directory | `docs` |
-| `NODE_VERSION` | `22` |
-| `PNPM_VERSION` | `10.20.0` |
-| `SKIP_DEPENDENCY_INSTALL` | `1` |
+
+| Setting                   | Value                       |
+| ------------------------- | --------------------------- |
+| Build command             | `pnpm run build:cloudflare` |
+| Build output directory    | `docs`                      |
+| `NODE_VERSION`            | `22`                        |
+| `PNPM_VERSION`            | `10.20.0`                   |
+| `SKIP_DEPENDENCY_INSTALL` | `1`                         |
+
 
 The build command installs locked dependencies and generates `docs/` in one step. `SKIP_DEPENDENCY_INSTALL=1` prevents Pages from running a second dependency install. Keep the Pages project static: no Pages Functions or Worker API are needed for browser scheduling.
 
@@ -176,6 +200,7 @@ The Python CLI, FastAPI service, and Docker setup remain available as separate t
 ## API Documentation
 
 The FastAPI backend provides a REST API for scheduling. When the server is running, interactive API documentation is available at:
+
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
 
@@ -186,6 +211,7 @@ The FastAPI backend provides a REST API for scheduling. When the server is runni
 Generate a schedule based on constraints.
 
 **Request Body:**
+
 ```json
 {
   "participants": 6,
@@ -202,6 +228,7 @@ Generate a schedule based on constraints.
 ```
 
 **Response:**
+
 ```json
 {
   "participants": 6,
@@ -229,6 +256,7 @@ Generate a schedule based on constraints.
 Returns the health status of the API.
 
 **Response:**
+
 ```json
 {
   "status": "healthy"
@@ -236,6 +264,7 @@ Returns the health status of the API.
 ```
 
 ## Modeling Notes
+
 - Hosts (1..b) are fixed to their own table every round.
 - Tables are balanced: first `a % b` tables have size `a//b + 1`, others `a//b`.
 - Non-hosts do not sit at the same table in consecutive rounds.
