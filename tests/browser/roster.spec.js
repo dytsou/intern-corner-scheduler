@@ -39,7 +39,8 @@ test('pastes a roster and downloads the schedule shown on screen', async ({
     'People: 6, hosts: 2, same-once pairs: 2, never-together pairs: 1'
   );
   await expect(page.getByLabel('Number of Participants')).toHaveCount(0);
-  await expect(page.getByLabel('Number of Tables')).toHaveValue('2');
+  // The roster marks two hosts, so the tables come from them.
+  await expect(page.getByLabel('Number of Tables')).toHaveCount(0);
 
   const neverTogether = page.getByRole('group', {
     name: 'Never-together pair 1',
@@ -142,6 +143,8 @@ test('the names placeholder is a list that imports', async ({ page }) => {
   await expect(page.locator('.roster-summary')).toContainText(
     'People: 4, hosts: 0, same-once pairs: 0, never-together pairs: 0'
   );
+  // Without hosts, the tables stay for the user to type.
+  await expect(page.getByLabel('Number of Tables')).toBeEditable();
 });
 
 test('the three modes: numbers, pasted names, and a CSV file', async ({

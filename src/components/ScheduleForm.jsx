@@ -157,22 +157,25 @@ function ScheduleForm({
             </div>
           )}
 
-          <div className="form-group">
-            <label htmlFor="tables">Number of Tables</label>
-            <input
-              type="number"
-              id="tables"
-              name="tables"
-              min="1"
-              required
-              aria-describedby="tables-help"
-              value={tables}
-              onChange={(e) => setTables(e.target.value)}
-            />
-            <small id="tables-help">
-              Number of tables (1..b). Participants 1..b will be hosts.
-            </small>
-          </div>
+          {/* With hosts in the roster, the tables are the hosts. */}
+          {!(imported?.hosts > 0) && (
+            <div className="form-group">
+              <label htmlFor="tables">Number of Tables</label>
+              <input
+                type="number"
+                id="tables"
+                name="tables"
+                min="1"
+                required
+                aria-describedby="tables-help"
+                value={tables}
+                onChange={(e) => setTables(e.target.value)}
+              />
+              <small id="tables-help">
+                Number of tables (1..b). Participants 1..b will be hosts.
+              </small>
+            </div>
+          )}
 
           <div className="form-group">
             <label htmlFor="rounds">Number of Rounds</label>
