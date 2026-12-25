@@ -197,3 +197,26 @@ test('moves between the modes with the arrow keys', async ({ page }) => {
   await numbersTab.press('ArrowLeft');
   await expect(fileTab).toBeFocused();
 });
+
+test('a roster without hosts clears the tables an earlier roster set', async ({
+  page,
+}) => {
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page
+    .getByLabel('Names or CSV text')
+    .fill('name,host\nAnn,1\nBob,\nCy,');
+  await page.getByRole('button', { name: 'Import roster' }).click();
+  await expect(page.getByLabel('Number of Tables')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Clear roster' }).click();
+  await expect(page.getByLabel('Number of Tables')).toHaveValue('1');
+
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page.getByLabel('Names or CSV text').fill('Ann\nBen\nCy');
+  await page.getByRole('button', { name: 'Import roster' }).click();
+  await expect(page.locator('.roster-summary')).toContainText(
+    'People: 3, hosts: 0'
+  );
+  await expect(page.getByLabel('Number of Tables')).toHaveValue('');
+  await expect(page.getByLabel('Number of Tables')).toBeEditable();
+});
