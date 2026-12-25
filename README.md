@@ -99,7 +99,7 @@ Use a roster CSV and write the schedule to a CSV file:
 make run-cli ARGS="--roster roster.csv --rounds 3 --output schedule.csv"
 ```
 
-- `--roster FILE`: read the roster from a file, or from stdin with `-`
+- `--roster FILE`: read the roster from a file, or from stdin with `-`. The files for `--roster` and `--output` must be in your home folder or the current folder.
 - `--rounds N`: number of rounds, required with `--roster`
 - `--tables N`: number of tables, needed when the roster marks no hosts
 - `--output FILE`: write the schedule CSV. This also works without `--roster`.

@@ -146,8 +146,16 @@ def _parse_args() -> argparse.Namespace:
     return args
 
 
+def _check_path(name: str) -> Path:
+    """Refuse a path that leads out of the home folder and the current folder."""
+    path = Path(name).resolve()
+    if path.is_relative_to(Path.home().resolve()) or path.is_relative_to(Path.cwd()):
+        return path
+    raise ValueError(f"{name} is outside your home folder and the current folder. Run the command from its folder.")
+
+
 def _read_roster(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
-    data = sys.stdin.buffer.read() if args.roster == "-" else Path(args.roster).read_bytes()
+    data = sys.stdin.buffer.read() if args.roster == "-" else _check_path(args.roster).read_bytes()
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -209,11 +217,11 @@ def _offer_tradeoffs(
     return failed
 
 
-def _write_csv(path: str, result: Dict[str, Any]) -> None:
+def _write_csv(path: Path, result: Dict[str, Any]) -> None:
     text = schedule_to_csv(result)
     try:
         # Excel needs the BOM to read Chinese names.
-        Path(path).write_bytes(text.encode("utf-8-sig"))
+        path.write_bytes(text.encode("utf-8-sig"))
     except OSError as exc:
         sys.exit(f"Could not write the schedule CSV: {exc}")
 
@@ -222,6 +230,7 @@ def main() -> None:
     args = _parse_args()
     has_options = len(sys.argv) > 1
     try:
+        output = None if args.output is None else _check_path(args.output)
         names = {}
         if args.roster is not None:
             b, parsed = _read_roster(args)
@@ -246,14 +255,14 @@ def main() -> None:
         print(json.dumps({
             "error": str(exc)
         }), file=sys.stdout)
-        if args.roster is not None:
+        if has_options:
             # The JSON line escapes Chinese names, so repeat the error in plain text.
             print(exc, file=sys.stderr)
         sys.exit(1)
     if has_options and not is_solved(result):
         sys.exit("No schedule was written.")
-    if args.output is not None:
-        _write_csv(args.output, result)
+    if output is not None:
+        _write_csv(output, result)
 
 
 if __name__ == "__main__":
