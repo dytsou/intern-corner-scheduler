@@ -147,7 +147,7 @@ The production output is written to `docs/`. The `public/_headers` file adds the
 
 ### Use a Roster
 
-1. Paste the [roster CSV](#input-roster-csv) in the form and select **Import roster**, or choose a `.csv` file.
+1. In the form, open the **Paste text** tab, paste the [roster CSV](#input-roster-csv), and select **Import roster**. Or open the **CSV file** tab and choose a `.csv` file.
 2. Check the counts, set the number of rounds, and generate the schedule.
 3. Select **Download CSV** in the results to save `schedule.csv`.
 

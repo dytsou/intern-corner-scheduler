@@ -87,7 +87,8 @@ test('imports a file again after a fix, and clears the names', async ({
   page,
 }, testInfo) => {
   const file = testInfo.outputPath('roster.csv');
-  const fileInput = page.getByLabel('Or choose a CSV file');
+  await page.getByRole('tab', { name: 'CSV file' }).click();
+  const fileInput = page.getByLabel('Choose a CSV file');
   const participants = page.getByLabel('Number of Participants');
   await participants.fill('9');
 
@@ -103,6 +104,7 @@ test('imports a file again after a fix, and clears the names', async ({
   await fileInput.setInputFiles(file);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.roster-summary')).toContainText('People: 2');
+  await page.getByRole('tab', { name: 'Paste text' }).click();
   await expect(page.getByLabel('Paste a roster')).toHaveValue(/Bob,,Ann/);
   await expect(participants).toHaveValue('2');
 
@@ -119,13 +121,43 @@ test('refuses a file that is not UTF-8 and keeps the form', async ({
   page,
 }) => {
   await page.getByLabel('Number of Participants').fill('9');
-  await page.getByLabel('Or choose a CSV file').setInputFiles({
+  await page.getByRole('tab', { name: 'CSV file' }).click();
+  await page.getByLabel('Choose a CSV file').setInputFiles({
     name: 'big5.csv',
     mimeType: 'text/csv',
     // "name" and 王小明 as Excel in Taiwan saves them.
     buffer: Buffer.from('6e616d650aa4fda470a9fa0a', 'hex'),
   });
   await expect(page.getByRole('alert')).toContainText('CSV UTF-8');
+  await page.getByRole('tab', { name: 'Paste text' }).click();
   await expect(page.getByLabel('Paste a roster')).toHaveValue('');
   await expect(page.getByLabel('Number of Participants')).toHaveValue('9');
+});
+
+test('the placeholder is a roster that imports', async ({ page }) => {
+  const paste = page.getByLabel('Paste a roster');
+  await paste.fill(await paste.getAttribute('placeholder'));
+  await page.getByRole('button', { name: 'Import roster' }).click();
+
+  await expect(page.locator('.roster-summary')).toContainText(
+    'People: 4, hosts: 2, same-once pairs: 1, never-together pairs: 0'
+  );
+});
+
+test('switches between pasting text and choosing a file', async ({ page }) => {
+  const pasteTab = page.getByRole('tab', { name: 'Paste text' });
+  const fileTab = page.getByRole('tab', { name: 'CSV file' });
+  await expect(pasteTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Paste a roster')).toBeVisible();
+  await expect(page.getByLabel('Choose a CSV file')).toBeHidden();
+
+  await fileTab.click();
+  await expect(fileTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Choose a CSV file')).toBeVisible();
+  await expect(page.getByLabel('Paste a roster')).toBeHidden();
+
+  await fileTab.press('ArrowLeft');
+  await expect(pasteTab).toBeFocused();
+  await expect(pasteTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Paste a roster')).toBeVisible();
 });
