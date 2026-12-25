@@ -2,7 +2,13 @@ import { useRef, useState } from 'react';
 import PairInput from './PairInput';
 import RosterImport from './RosterImport';
 
-function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
+function ScheduleForm({
+  onSubmit,
+  onCancel,
+  onRosterImport,
+  loading,
+  cancelling,
+}) {
   const [participants, setParticipants] = useState('');
   const [tables, setTables] = useState('');
   const [rounds, setRounds] = useState('');
@@ -58,6 +64,7 @@ function ScheduleForm({ onSubmit, onCancel, loading, cancelling }) {
     const toFormPairs = (pairs) =>
       pairs.map(([u, v]) => ({ id: nextPairId.current++, u, v }));
 
+    onRosterImport();
     setImported(parsed);
     setParticipants(parsed.roster.length);
     if (parsed.hosts > 0) {

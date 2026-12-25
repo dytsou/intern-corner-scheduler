@@ -1,4 +1,4 @@
-import { solveSchedule } from './cpSatScheduler.js';
+import { solveWithTradeoffs } from './tradeoffs.js';
 
 let activeSolve = null;
 
@@ -45,8 +45,7 @@ export async function solveScheduleLocally(input, { onStatus } = {}) {
       throw new Error('The OR-Tools browser worker bridge is unavailable.');
     }
 
-    solve.solvePromise = solveSchedule(input, { cpSatApi });
-    onStatus?.('solving');
+    solve.solvePromise = solveWithTradeoffs(input, { cpSatApi, onStatus });
     const result = await solve.solvePromise;
     if (solve.cancelRequested) {
       throw createCancellationError();

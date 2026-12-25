@@ -43,6 +43,11 @@ function PairStatus({ schedule }) {
         schedule.never_together_violations,
         'violation'
       )}
+      {renderPairSection(
+        'Repeated Pairs',
+        schedule.repeated_pairs ?? [],
+        'repeated'
+      )}
     </div>
   );
 }

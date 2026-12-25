@@ -153,6 +153,8 @@ The production output is written to `docs/`. The `public/_headers` file adds the
 
 An import replaces the participants and pairs in the form, and sets the tables when the roster marks a host.
 
+When no schedule keeps every rule, the page offers the same [trade-offs](#trade-offs) as the CLI, each with its cost. Select one to open its schedule. A notice above the schedule says which rule was not kept.
+
 ### Cloudflare Pages Settings
 
 Connect the repository to Cloudflare Pages with these build settings:
