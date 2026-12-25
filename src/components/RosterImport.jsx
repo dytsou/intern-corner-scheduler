@@ -77,11 +77,11 @@ function RosterImport({ imported, onImport, onClear }) {
       </div>
       <ErrorMessage message={error} onDismiss={() => setError(null)} />
       {imported && (
-        <p className="roster-summary" role="status">
+        <output className="roster-summary">
           Roster loaded. People: {imported.roster.length}, hosts:{' '}
           {imported.hosts}, same-once pairs: {imported.same_once_pairs.length},
           never-together pairs: {imported.never_together_pairs.length}.
-        </p>
+        </output>
       )}
       <div className="button-row">
         <button
