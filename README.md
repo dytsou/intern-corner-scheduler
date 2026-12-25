@@ -151,7 +151,7 @@ The production output is written to `docs/`. The `public/_headers` file adds the
 2. Set the number of rounds, then generate the schedule. The number of participants is the number of names, and the number of tables is the number of hosts when the roster marks any.
 3. Select **Download CSV** in the results to save `schedule.csv`.
 
-An import replaces the pairs in the form. The number of participants comes from the roster, and so do the tables when it marks hosts, so neither is typed. Without hosts, type the number of tables. Clear the roster to type the count under **Enter numbers**.
+An import replaces the pairs and the table count in the form. The number of participants comes from the roster, and so do the tables when it marks hosts, so neither is typed. Without hosts, type the number of tables. Clear the roster to type the count under **Enter numbers**.
 
 When no schedule keeps every rule, the page offers the same [trade-offs](#trade-offs) as the CLI, each with its cost. Select one to open its schedule. A notice above the schedule says which rule was not kept.
 

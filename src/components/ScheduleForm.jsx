@@ -72,9 +72,8 @@ function ScheduleForm({
     onRosterImport();
     setImported(parsed);
     setParticipants(parsed.roster.length);
-    if (parsed.hosts > 0) {
-      setTables(parsed.hosts);
-    }
+    // Without hosts, an earlier roster's count must not stay in the field.
+    setTables(parsed.hosts > 0 ? parsed.hosts : '');
     setSameOncePairs(toFormPairs(parsed.same_once_pairs));
     setNeverTogetherPairs(toFormPairs(parsed.never_together_pairs));
   };
