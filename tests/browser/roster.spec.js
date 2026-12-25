@@ -45,12 +45,10 @@ test('pastes a roster and downloads the schedule shown on screen', async ({
   const neverTogether = page.getByRole('group', {
     name: 'Never-together pair 1',
   });
-  await expect(
-    neverTogether.getByLabel('Participant 1').locator('option:checked')
-  ).toHaveText('Lee, Amy');
-  await expect(
-    neverTogether.getByLabel('Participant 2').locator('option:checked')
-  ).toHaveText('張志豪');
+  await expect(neverTogether.getByLabel('Participant 1')).toHaveValue(
+    'Lee, Amy'
+  );
+  await expect(neverTogether.getByLabel('Participant 2')).toHaveValue('張志豪');
 
   await page.getByLabel('Number of Rounds').fill('3');
   await page.getByLabel('Time Limit (seconds)').fill('10');
@@ -83,6 +81,57 @@ test('pastes a roster and downloads the schedule shown on screen', async ({
   expect(await readFile(await download.path(), 'utf8')).toBe(
     `\uFEFF${['name,round_1,round_2,round_3', ...rows, ''].join('\r\n')}`
   );
+});
+
+test('searches the dropdown and picks a pair with the keyboard or mouse', async ({
+  page,
+}) => {
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page
+    .getByLabel('Names or CSV text')
+    .fill('王小明\n林雅婷\n陳美玲\nBob');
+  await page.getByRole('button', { name: 'Import roster' }).click();
+  await expect(page.locator('.roster-summary')).toContainText('People: 4');
+
+  await page
+    .getByRole('group', { name: 'Same-Once Pairs' })
+    .getByRole('button', { name: '+ Add Pair' })
+    .click();
+  const pair = page.getByRole('group', { name: 'Same-once pair 1' });
+  const first = pair.getByLabel('Participant 1');
+  const second = pair.getByLabel('Participant 2');
+
+  // Typing filters the list; Enter picks the highlighted match.
+  await first.fill('林');
+  await expect(page.getByRole('option')).toHaveText(['林雅婷']);
+  await first.press('Enter');
+  await expect(first).toHaveValue('林雅婷');
+
+  // The first arrow key opens the full list; each further one moves the highlight.
+  await second.press('ArrowDown');
+  await second.press('ArrowDown');
+  await second.press('ArrowDown');
+  await expect(page.getByRole('option')).toHaveCount(4);
+  await second.press('Enter');
+  await expect(second).toHaveValue('陳美玲');
+
+  // A click picks an option; Escape drops typing that was not picked.
+  await second.fill('bo');
+  await page.getByRole('option', { name: 'Bob' }).click();
+  await expect(second).toHaveValue('Bob');
+  await first.fill('王');
+  await first.press('Escape');
+  await expect(first).toHaveValue('林雅婷');
+
+  // Two tables make the first two names hosts. 林雅婷 is a host, so she can meet Bob.
+  await page.getByLabel('Number of Tables').fill('2');
+  await page.getByLabel('Number of Rounds').fill('2');
+  await page.getByLabel('Time Limit (seconds)').fill('10');
+  await page.getByRole('button', { name: 'Generate Schedule' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Schedule Results' })
+  ).toBeVisible();
+  await expect(page.locator('.pair-badge.satisfied')).toHaveCount(1);
 });
 
 test('imports a file again after a fix, and clears the names', async ({

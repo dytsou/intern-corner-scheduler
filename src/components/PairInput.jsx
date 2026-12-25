@@ -1,5 +1,20 @@
+import PersonPicker from './PersonPicker';
+
 function PairInput({ pair, pairLabel, helpId, roster, onChange, onRemove }) {
   const renderParticipant = (field, label) => {
+    if (roster) {
+      return (
+        <PersonPicker
+          className={`pair-${field}`}
+          label={label}
+          describedBy={helpId}
+          roster={roster}
+          value={pair[field] ?? ''}
+          onChange={(id) => onChange(field, id)}
+        />
+      );
+    }
+
     const props = {
       className: `pair-${field}`,
       'aria-label': label,
@@ -8,19 +23,6 @@ function PairInput({ pair, pairLabel, helpId, roster, onChange, onRemove }) {
       onChange: (e) =>
         onChange(field, Number.parseInt(e.target.value, 10) || ''),
     };
-
-    if (roster) {
-      return (
-        <select {...props}>
-          <option value="">{label}</option>
-          {roster.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      );
-    }
 
     return (
       <input
