@@ -201,8 +201,10 @@ def schedule(
     time_limit_seconds: int = 60,
 ) -> Dict[str, Any]:
     # Indices: participants 1..a; tables 1..b; rounds 0..c-1
-    assert num_participants >= num_tables > 0
-    assert num_rounds > 0
+    assert num_participants >= num_tables > 0, (
+        f"tables must be between 1 and the participant count ({num_participants}), got {num_tables}"
+    )
+    assert num_rounds > 0, f"rounds must be at least 1, got {num_rounds}"
 
     same_once_pairs = _normalize_pairs(same_once_pairs, num_participants)
     never_together_pairs = _normalize_pairs(never_together_pairs, num_participants)
