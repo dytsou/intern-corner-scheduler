@@ -168,7 +168,7 @@ class TestCli:
     def test_output_without_roster(self, tmp_path):
         """--output also works with the numbers on stdin"""
         output = tmp_path / "schedule.csv"
-        assert run_cli("--output", str(output), stdin=b"2 2 1 0 0").returncode == 0
+        assert run_cli("--output", str(output), stdin=b"2 2 1 0 0", cwd=tmp_path).returncode == 0
         assert output.read_bytes() == b"\xef\xbb\xbfname,round_1\r\nP1,1\r\nP2,2\r\n"
 
     def test_infeasible_leaves_the_output_file_untouched(self, tmp_path):
@@ -178,11 +178,32 @@ class TestCli:
         result = run_cli(
             "--roster", "-", "--rounds", "1", "--output", str(output),
             stdin=b"name,host,never_together\nAnn,1,\nBob,,Cy\nCy,,\n",
+            cwd=tmp_path,
         )
         assert result.returncode == 1
         assert json.loads(result.stdout.decode().splitlines()[-1])["solver_status"] == "INFEASIBLE"
         assert "No schedule can keep every rule" in result.stderr.decode()
         assert output.read_bytes() == b"keep me"
+
+    @pytest.mark.parametrize("args", [
+        ["--roster", "../roster.csv", "--rounds", "1"],
+        ["--output", "../schedule.csv"],
+        ["--output", "link/schedule.csv"],
+    ])
+    def test_files_outside_the_home_and_current_folder(self, monkeypatch, tmp_path, args):
+        """A path cannot lead out through .. or a link, and nothing is solved or written"""
+        home, work = tmp_path / "home", tmp_path / "work"
+        home.mkdir()
+        work.mkdir()
+        (work / "link").symlink_to(tmp_path)
+        (tmp_path / "roster.csv").write_text("name,host\nAnn,1\nBob,\n")
+        monkeypatch.setenv("HOME", str(home))
+        result = run_cli(*args, stdin=b"2 2 1 0 0", cwd=work)
+        assert result.returncode == 1
+        assert "outside your home folder" in result.stderr.decode()
+        assert b"start scheduler" not in result.stdout
+        assert not (tmp_path / "schedule.csv").exists()
+        assert run_cli("--output", str(home / "a.csv"), stdin=b"2 2 1 0 0", cwd=work).returncode == 0
 
     @pytest.mark.parametrize("args, stdin, expected", [
         (["--rounds", "1"], "甲\n乙\n", "--tables"),

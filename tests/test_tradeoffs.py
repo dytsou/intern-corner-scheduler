@@ -115,7 +115,9 @@ class TestCliTradeoffs:
     def test_flag_uses_the_tradeoff(self, tmp_path):
         """The cost goes to stderr, the schedule to stdout and the CSV"""
         output = tmp_path / "schedule.csv"
-        result = run_cli("--tradeoff", "never_together", "--output", str(output), stdin=README_INPUT)
+        result = run_cli(
+            "--tradeoff", "never_together", "--output", str(output), stdin=README_INPUT, cwd=tmp_path
+        )
         assert result.returncode == 0
         assert "No schedule can keep every rule" in result.stderr.decode()
         assert "1 never-together rule dropped (4 × 6)" in result.stderr.decode()
@@ -135,7 +137,7 @@ class TestCliTradeoffs:
         """Exit 1 and no file when the kind gives no schedule"""
         output = tmp_path / "schedule.csv"
         result = run_cli(
-            "--tradeoff", "repeat", "--output", str(output), stdin=b"6 2 2 0 2 1 3 2 3"
+            "--tradeoff", "repeat", "--output", str(output), stdin=b"6 2 2 0 2 1 3 2 3", cwd=tmp_path
         )
         assert result.returncode == 1
         assert "no schedule found" in result.stderr.decode()
@@ -147,7 +149,7 @@ class TestCliTradeoffs:
         output.write_bytes(b"keep me")
         roster = "name,host,same_once,never_together\n甲,1\n乙,1\n丙,,戊\n丁,,,己\n戊\n己\n"
         result = run_cli(
-            "--roster", "-", "--rounds", "3", "--output", str(output), stdin=roster.encode()
+            "--roster", "-", "--rounds", "3", "--output", str(output), stdin=roster.encode(), cwd=tmp_path
         )
         assert result.returncode == 1
         messages = result.stderr.decode()
@@ -184,6 +186,7 @@ class TestCliTradeoffs:
             return real_schedule(*args, tradeoff=tradeoff)
 
         output = tmp_path / "schedule.csv"
+        monkeypatch.chdir(tmp_path)
         monkeypatch.setattr(cli, "schedule", time_out_first)
         monkeypatch.setattr(sys, "argv", ["main.py", "--output", str(output), *flags])
         monkeypatch.setattr(sys, "stdin", io.StringIO("6 2 3\n1\n3 5\n1\n1 4\n"))
@@ -221,7 +224,7 @@ class TestCliTradeoffs:
         result = subprocess.run(
             [sys.executable, str(ROOT / "python" / "main.py"), "--roster", str(roster),
              "--rounds", "3", "--output", str(output)],
-            stdin=stdin, capture_output=True, timeout=90,
+            stdin=stdin, cwd=tmp_path, capture_output=True, timeout=90,
         )
         os.close(stdin)
         os.close(terminal)
