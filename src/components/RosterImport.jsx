@@ -2,22 +2,16 @@ import { useState } from 'react';
 import ErrorMessage from './ErrorMessage';
 import { parseRoster } from '../services/roster';
 
-// Shown as the placeholder. A user who copies it gets a roster that imports.
-const ROSTER_EXAMPLE = [
-  'name,host,same_once,never_together',
-  '林雅婷,1,,',
-  '李怡君,1,,',
-  '王小明,,陳美玲,',
-  '陳美玲,,,',
-].join('\n');
+// Shown as the placeholder of the names box. Copying it gives a roster that imports.
+const NAMES_EXAMPLE = ['林雅婷', '李怡君', '王小明', '陳美玲'].join('\n');
 
-const TABS = [
-  { id: 'paste', label: 'Paste text' },
-  { id: 'file', label: 'CSV file' },
+const MODES = [
+  { id: 'manual', label: 'Enter numbers' },
+  { id: 'paste', label: 'Paste names' },
+  { id: 'file', label: 'Import CSV' },
 ];
 
-function RosterImport({ imported, onImport, onClear }) {
-  const [tab, setTab] = useState('paste');
+function RosterImport({ mode, onModeChange, imported, onImport, onClear }) {
   const [text, setText] = useState('');
   const [error, setError] = useState(null);
 
@@ -51,112 +45,133 @@ function RosterImport({ imported, onImport, onClear }) {
     }
   };
 
-  const handleClear = () => {
-    setText('');
+  // Typing the numbers means no roster. The numbers stay as they are.
+  const chooseMode = (next) => {
+    onModeChange(next);
     setError(null);
-    onClear();
+    if (next === 'manual') onClear();
   };
 
-  // Arrow keys move between tabs, as the tab pattern asks.
+  const handleClear = () => {
+    setText('');
+    chooseMode('manual');
+  };
+
+  // Arrow keys move between modes, as the tab pattern asks.
   const handleTabKey = (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const index = TABS.findIndex(({ id }) => id === tab);
-    const next = TABS[(index + step + TABS.length) % TABS.length].id;
-    setTab(next);
+    const index = MODES.findIndex(({ id }) => id === mode);
+    const next = MODES[(index + step + MODES.length) % MODES.length].id;
+    chooseMode(next);
     document.getElementById(`roster-tab-${next}`).focus();
   };
 
   return (
-    <fieldset className="pair-rule">
-      <legend>Roster (optional)</legend>
-      <small id="roster-help">
-        Use names instead of numbers. Give one name per line, or a header row
-        with <code>name</code> and any of <code>host</code>,{' '}
-        <code>same_once</code> and <code>never_together</code>. Separate several
-        names in one cell with semicolons. Importing replaces the participants
-        and pairs below.
-      </small>
-      <div className="roster-inputs">
-        <div role="tablist" aria-label="Roster source" className="tab-list">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`roster-tab-${id}`}
-              className="tab"
-              aria-selected={tab === id}
-              aria-controls={`roster-panel-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              onClick={() => setTab(id)}
-              onKeyDown={handleTabKey}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          role="tabpanel"
-          id="roster-panel-paste"
-          aria-labelledby="roster-tab-paste"
-          className="form-group"
-          hidden={tab !== 'paste'}
-        >
-          <label htmlFor="roster-text">Paste a roster</label>
-          <textarea
-            id="roster-text"
-            rows="6"
-            spellCheck="false"
-            placeholder={ROSTER_EXAMPLE}
-            aria-describedby="roster-help"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <div className="button-row">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => importRoster(text)}
-            >
-              Import roster
-            </button>
-          </div>
-        </div>
-        <div
-          role="tabpanel"
-          id="roster-panel-file"
-          aria-labelledby="roster-tab-file"
-          className="form-group"
-          hidden={tab !== 'file'}
-        >
-          <label htmlFor="roster-file">Choose a CSV file</label>
-          <input
-            type="file"
-            id="roster-file"
-            accept=".csv"
-            aria-describedby="roster-help"
-            onChange={handleFileChange}
-          />
+    <div className="participant-source">
+      <h3 id="participants-title">Participants</h3>
+      <div
+        role="tablist"
+        aria-labelledby="participants-title"
+        className="tab-list"
+      >
+        {MODES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`roster-tab-${id}`}
+            className="tab"
+            aria-selected={mode === id}
+            aria-controls={`roster-panel-${id}`}
+            tabIndex={mode === id ? 0 : -1}
+            onClick={() => chooseMode(id)}
+            onKeyDown={handleTabKey}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="tabpanel"
+        id="roster-panel-manual"
+        aria-labelledby="roster-tab-manual"
+        className="form-group"
+        hidden={mode !== 'manual'}
+      >
+        <small>Type the number of participants and tables below.</small>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="roster-panel-paste"
+        aria-labelledby="roster-tab-paste"
+        className="form-group"
+        hidden={mode !== 'paste'}
+      >
+        <label htmlFor="roster-text">Names or CSV text</label>
+        <textarea
+          id="roster-text"
+          rows="6"
+          spellCheck="false"
+          placeholder={NAMES_EXAMPLE}
+          aria-describedby="roster-paste-help"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <small id="roster-paste-help">
+          One name per line. To mark hosts or pairs, paste CSV text with a
+          header row.
+        </small>
+        <div className="button-row">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => importRoster(text)}
+          >
+            Import roster
+          </button>
         </div>
       </div>
+
+      <div
+        role="tabpanel"
+        id="roster-panel-file"
+        aria-labelledby="roster-tab-file"
+        className="form-group"
+        hidden={mode !== 'file'}
+      >
+        <label htmlFor="roster-file">Choose a CSV file</label>
+        <input
+          type="file"
+          id="roster-file"
+          accept=".csv"
+          aria-describedby="roster-csv-help"
+          onChange={handleFileChange}
+        />
+        <small id="roster-csv-help">
+          Columns: <code>name</code>, <code>host</code>, <code>same_once</code>,
+          and <code>never_together</code>. The headers 姓名, 桌長, 同桌一次, and
+          不同桌 also work. In Excel, save the file as &quot;CSV UTF-8&quot;.
+        </small>
+      </div>
+
       <ErrorMessage message={error} onDismiss={() => setError(null)} />
       {imported && (
-        <output className="roster-summary">
-          Roster loaded. People: {imported.roster.length}, hosts:{' '}
-          {imported.hosts}, same-once pairs: {imported.same_once_pairs.length},
-          never-together pairs: {imported.never_together_pairs.length}.
-        </output>
-      )}
-      <div className="button-row">
-        {imported && (
+        <div className="roster-status">
+          <output className="roster-summary">
+            Roster loaded. People: {imported.roster.length}, hosts:{' '}
+            {imported.hosts}, same-once pairs: {imported.same_once_pairs.length}
+            , never-together pairs: {imported.never_together_pairs.length}.
+          </output>
           <button type="button" className="btn-secondary" onClick={handleClear}>
             Clear roster
           </button>
-        )}
-      </div>
-    </fieldset>
+        </div>
+      )}
+    </div>
   );
 }
 

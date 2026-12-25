@@ -19,7 +19,8 @@ const guestPairs = [
 ];
 
 async function submit(page, { text, rounds, timeLimit }) {
-  await page.getByLabel('Paste a roster').fill(text);
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page.getByLabel('Names or CSV text').fill(text);
   await page.getByRole('button', { name: 'Import roster' }).click();
   await page.getByLabel('Number of Rounds').fill(String(rounds));
   await page.getByLabel('Time Limit (seconds)').fill(String(timeLimit));

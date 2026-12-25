@@ -29,15 +29,16 @@ test.beforeEach(async ({ page }) => {
 test('pastes a roster and downloads the schedule shown on screen', async ({
   page,
 }) => {
-  await page.getByLabel('Paste a roster').fill(await readFile(fixture, 'utf8'));
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page
+    .getByLabel('Names or CSV text')
+    .fill(await readFile(fixture, 'utf8'));
   await page.getByRole('button', { name: 'Import roster' }).click();
 
   await expect(page.locator('.roster-summary')).toContainText(
     'People: 6, hosts: 2, same-once pairs: 2, never-together pairs: 1'
   );
-  const participants = page.getByLabel('Number of Participants');
-  await expect(participants).toHaveValue('6');
-  await expect(participants).not.toBeEditable();
+  await expect(page.getByLabel('Number of Participants')).toHaveCount(0);
   await expect(page.getByLabel('Number of Tables')).toHaveValue('2');
 
   const neverTogether = page.getByRole('group', {
@@ -87,16 +88,12 @@ test('imports a file again after a fix, and clears the names', async ({
   page,
 }, testInfo) => {
   const file = testInfo.outputPath('roster.csv');
-  await page.getByRole('tab', { name: 'CSV file' }).click();
+  await page.getByRole('tab', { name: 'Import CSV' }).click();
   const fileInput = page.getByLabel('Choose a CSV file');
-  const participants = page.getByLabel('Number of Participants');
-  await participants.fill('9');
 
   await writeFile(file, 'name,host,same_once\nAnn,1,\nBob,,Zed\n');
   await fileInput.setInputFiles(file);
   await expect(page.getByRole('alert')).toContainText('Zed');
-  await expect(participants).toHaveValue('9');
-  await expect(participants).toBeEditable();
   // An empty input is what makes the browser report the same file again.
   await expect(fileInput).toHaveValue('');
 
@@ -104,12 +101,13 @@ test('imports a file again after a fix, and clears the names', async ({
   await fileInput.setInputFiles(file);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.roster-summary')).toContainText('People: 2');
-  await page.getByRole('tab', { name: 'Paste text' }).click();
-  await expect(page.getByLabel('Paste a roster')).toHaveValue(/Bob,,Ann/);
-  await expect(participants).toHaveValue('2');
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await expect(page.getByLabel('Names or CSV text')).toHaveValue(/Bob,,Ann/);
+  await expect(page.getByLabel('Number of Participants')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Clear roster' }).click();
   await expect(page.locator('.roster-summary')).toHaveCount(0);
+  const participants = page.getByLabel('Number of Participants');
   await expect(participants).toHaveValue('2');
   await expect(participants).toBeEditable();
   const pair = page.getByRole('group', { name: 'Same-once pair 1' });
@@ -121,7 +119,7 @@ test('refuses a file that is not UTF-8 and keeps the form', async ({
   page,
 }) => {
   await page.getByLabel('Number of Participants').fill('9');
-  await page.getByRole('tab', { name: 'CSV file' }).click();
+  await page.getByRole('tab', { name: 'Import CSV' }).click();
   await page.getByLabel('Choose a CSV file').setInputFiles({
     name: 'big5.csv',
     mimeType: 'text/csv',
@@ -129,35 +127,70 @@ test('refuses a file that is not UTF-8 and keeps the form', async ({
     buffer: Buffer.from('6e616d650aa4fda470a9fa0a', 'hex'),
   });
   await expect(page.getByRole('alert')).toContainText('CSV UTF-8');
-  await page.getByRole('tab', { name: 'Paste text' }).click();
-  await expect(page.getByLabel('Paste a roster')).toHaveValue('');
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await expect(page.getByLabel('Names or CSV text')).toHaveValue('');
+  await page.getByRole('tab', { name: 'Enter numbers' }).click();
   await expect(page.getByLabel('Number of Participants')).toHaveValue('9');
 });
 
-test('the placeholder is a roster that imports', async ({ page }) => {
-  const paste = page.getByLabel('Paste a roster');
-  await paste.fill(await paste.getAttribute('placeholder'));
+test('the names placeholder is a list that imports', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  const names = page.getByLabel('Names or CSV text');
+  await names.fill(await names.getAttribute('placeholder'));
   await page.getByRole('button', { name: 'Import roster' }).click();
 
   await expect(page.locator('.roster-summary')).toContainText(
-    'People: 4, hosts: 2, same-once pairs: 1, never-together pairs: 0'
+    'People: 4, hosts: 0, same-once pairs: 0, never-together pairs: 0'
   );
 });
 
-test('switches between pasting text and choosing a file', async ({ page }) => {
-  const pasteTab = page.getByRole('tab', { name: 'Paste text' });
-  const fileTab = page.getByRole('tab', { name: 'CSV file' });
-  await expect(pasteTab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByLabel('Paste a roster')).toBeVisible();
+test('the three modes: numbers, pasted names, and a CSV file', async ({
+  page,
+}) => {
+  const numbersTab = page.getByRole('tab', { name: 'Enter numbers' });
+  const participants = page.getByLabel('Number of Participants');
+  await expect(numbersTab).toHaveAttribute('aria-selected', 'true');
+  await expect(participants).toBeEditable();
+
+  await page.getByRole('tab', { name: 'Paste names' }).click();
+  await page.getByLabel('Names or CSV text').fill('Ann\nBen\nCy');
+  await page.getByRole('button', { name: 'Import roster' }).click();
+  await expect(page.locator('.roster-summary')).toContainText(
+    'People: 3, hosts: 0'
+  );
+  await expect(participants).toHaveCount(0);
+
+  // Back to numbers drops the names and shows the count again.
+  await numbersTab.click();
+  await expect(page.locator('.roster-summary')).toHaveCount(0);
+  await expect(participants).toHaveValue('3');
+  await expect(participants).toBeEditable();
+  await page.getByRole('tab', { name: 'Import CSV' }).click();
+  await expect(page.getByLabel('Choose a CSV file')).toBeVisible();
+});
+
+test('moves between the modes with the arrow keys', async ({ page }) => {
+  const numbersTab = page.getByRole('tab', { name: 'Enter numbers' });
+  const pasteTab = page.getByRole('tab', { name: 'Paste names' });
+  const fileTab = page.getByRole('tab', { name: 'Import CSV' });
+
+  await pasteTab.click();
+  await expect(page.getByLabel('Names or CSV text')).toBeVisible();
   await expect(page.getByLabel('Choose a CSV file')).toBeHidden();
 
   await fileTab.click();
   await expect(fileTab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByLabel('Choose a CSV file')).toBeVisible();
-  await expect(page.getByLabel('Paste a roster')).toBeHidden();
+  await expect(page.getByLabel('Names or CSV text')).toBeHidden();
 
   await fileTab.press('ArrowLeft');
   await expect(pasteTab).toBeFocused();
-  await expect(pasteTab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByLabel('Paste a roster')).toBeVisible();
+  await expect(page.getByLabel('Names or CSV text')).toBeVisible();
+
+  // The first mode wraps around to the last one.
+  await pasteTab.press('ArrowLeft');
+  await expect(numbersTab).toBeFocused();
+  await expect(numbersTab).toHaveAttribute('aria-selected', 'true');
+  await numbersTab.press('ArrowLeft');
+  await expect(fileTab).toBeFocused();
 });

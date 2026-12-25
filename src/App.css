@@ -407,9 +407,9 @@
 
 .tab[aria-selected='true'] {
   border-color: var(--line);
-  border-bottom-color: var(--accent-soft);
+  border-bottom-color: var(--sheet);
   color: var(--accent-ink);
-  background: var(--accent-soft);
+  background: var(--sheet);
 }
 
 .form-group input[type='file'] {
@@ -431,10 +431,28 @@
   font-weight: 780;
 }
 
-.roster-inputs {
+.participant-source {
   display: grid;
   gap: 0.9rem;
-  margin-block: 0.9rem;
+}
+
+.participant-source h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 780;
+}
+
+.roster-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.roster-status .roster-summary {
+  flex: 1 1 260px;
+  margin: 0;
 }
 
 .button-row {

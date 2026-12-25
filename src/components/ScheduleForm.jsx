@@ -16,6 +16,7 @@ function ScheduleForm({
   const [sameOncePairs, setSameOncePairs] = useState([]);
   const [neverTogetherPairs, setNeverTogetherPairs] = useState([]);
   const [imported, setImported] = useState(null);
+  const [rosterMode, setRosterMode] = useState('manual');
   const nextPairId = useRef(0);
 
   const handleSubmit = (e) => {
@@ -26,6 +27,10 @@ function ScheduleForm({
     const roundsNum = Number.parseInt(rounds, 10);
 
     // Validation
+    if (rosterMode !== 'manual' && !imported) {
+      alert('Import the names or CSV file first.');
+      return;
+    }
     if (tablesNum > participantsNum) {
       alert('Number of tables cannot exceed number of participants');
       return;
@@ -124,31 +129,33 @@ function ScheduleForm({
         aria-busy={loading}
       >
         <RosterImport
+          mode={rosterMode}
+          onModeChange={setRosterMode}
           imported={imported}
           onImport={handleRosterImport}
           onClear={() => setImported(null)}
         />
 
         <div className="parameter-grid">
-          <div className="form-group">
-            <label htmlFor="participants">Number of Participants</label>
-            <input
-              type="number"
-              id="participants"
-              name="participants"
-              min="1"
-              required
-              aria-describedby="participants-help"
-              readOnly={Boolean(imported)}
-              value={participants}
-              onChange={(e) => setParticipants(e.target.value)}
-            />
-            <small id="participants-help">
-              {imported
-                ? 'Set by the roster. Clear the roster to change it.'
-                : 'Total number of participants (1..a)'}
-            </small>
-          </div>
+          {/* With a roster, the count is the number of names. */}
+          {rosterMode === 'manual' && (
+            <div className="form-group">
+              <label htmlFor="participants">Number of Participants</label>
+              <input
+                type="number"
+                id="participants"
+                name="participants"
+                min="1"
+                required
+                aria-describedby="participants-help"
+                value={participants}
+                onChange={(e) => setParticipants(e.target.value)}
+              />
+              <small id="participants-help">
+                Total number of participants (1..a)
+              </small>
+            </div>
+          )}
 
           <div className="form-group">
             <label htmlFor="tables">Number of Tables</label>
