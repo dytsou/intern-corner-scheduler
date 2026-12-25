@@ -3,6 +3,7 @@ import LoadingSpinner from './LoadingSpinner';
 
 function GenerationLoadingScreen({
   statusMessage,
+  showStatus,
   cancelling,
   error,
   onCancel,
@@ -26,7 +27,7 @@ function GenerationLoadingScreen({
           aria-atomic="true"
         >
           <LoadingSpinner />
-          <span className="visually-hidden">
+          <span className={showStatus ? 'solver-status' : 'visually-hidden'}>
             {statusMessage || 'Finding a good mix for every round…'}
           </span>
         </div>

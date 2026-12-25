@@ -99,6 +99,10 @@ function addConjunction(model, name, left, right) {
   return together;
 }
 
+function atMostOnce(slackVariable) {
+  return slackVariable ? slackVariable.plus(1) : 1;
+}
+
 function addTableBalance(model, LinearExpr, x, participants, tables, rounds) {
   const sizes = Array.from({ length: tables + 1 }, () => new Array(rounds));
   const minSizes = new Array(rounds);
@@ -133,7 +137,15 @@ function addTableBalance(model, LinearExpr, x, participants, tables, rounds) {
   return sizes;
 }
 
-function addSameOnce(model, LinearExpr, x, sameOncePairs, tables, rounds) {
+function addSameOnce(
+  model,
+  LinearExpr,
+  x,
+  sameOncePairs,
+  tables,
+  rounds,
+  extraMeetings
+) {
   const togetherByPairAndTableRound = new Map();
   const meetByPairAndRound = [];
   const meetByPairAndHost = new Map();
@@ -163,7 +175,11 @@ function addSameOnce(model, LinearExpr, x, sameOncePairs, tables, rounds) {
       meetThisPairByRound.push(meet);
     }
 
-    model.add(LinearExpr.sum(meetThisPairByRound).le(1));
+    model.add(
+      LinearExpr.sum(meetThisPairByRound).le(
+        atMostOnce(extraMeetings?.get(`${left}:${right}`))
+      )
+    );
     meetByPairAndRound.push(meetThisPairByRound);
 
     for (let host = 1; host <= tables; host += 1) {
@@ -187,7 +203,8 @@ function addGlobalPairwiseUnique(
   x,
   participants,
   tables,
-  rounds
+  rounds,
+  extraMeetings
 ) {
   const togetherByPair = new Map();
 
@@ -206,7 +223,11 @@ function addGlobalPairwiseUnique(
           );
         }
       }
-      model.add(LinearExpr.sum(pairVars).le(1));
+      model.add(
+        LinearExpr.sum(pairVars).le(
+          atMostOnce(extraMeetings?.get(`${left}:${right}`))
+        )
+      );
       togetherByPair.set(`${left}:${right}`, pairVars);
     }
   }
@@ -313,11 +334,22 @@ function fixHostAssignments(model, x, tables, rounds) {
   }
 }
 
-function applyNeverTogetherConstraints(model, x, pairs, tables, rounds) {
+function applyNeverTogetherConstraints(
+  model,
+  x,
+  pairs,
+  tables,
+  rounds,
+  clashes
+) {
   for (const [left, right] of pairs) {
     for (let round = 0; round < rounds; round += 1) {
       for (let table = 1; table <= tables; table += 1) {
-        model.add(x[left][table][round].plus(x[right][table][round]).le(1));
+        model.add(
+          x[left][table][round]
+            .plus(x[right][table][round])
+            .le(atMostOnce(clashes?.get(`${left}:${right}:${round}`)))
+        );
       }
     }
   }
@@ -327,9 +359,10 @@ function buildObjectiveExpression(
   cpSatApi,
   meetByPairAndRound,
   visitedAny,
-  distinctPairHost
+  distinctPairHost,
+  slackTerms
 ) {
-  const objectiveTerms = [];
+  const objectiveTerms = [...slackTerms];
   for (const meetVars of meetByPairAndRound) {
     for (const variable of meetVars) {
       objectiveTerms.push(cpSatApi.LinearExpr.term(variable, 1000));
@@ -347,7 +380,28 @@ function buildObjectiveExpression(
     : cpSatApi.LinearExpr.sum(objectiveTerms);
 }
 
-export function buildCpSatModel(input, cpSatApi) {
+function buildSlackTerms(
+  LinearExpr,
+  { unsatisfied = [], costs = [] },
+  sameOncePairs,
+  participants,
+  tables,
+  rounds
+) {
+  const terms = unsatisfied.map((variable) => LinearExpr.term(variable, -1000));
+  // One unit of cost outweighs the whole objective and every cost after it.
+  let weight = 1000 * sameOncePairs.length + 6 * participants * tables + 1;
+  for (const variables of costs.toReversed()) {
+    for (const variable of variables) {
+      terms.push(LinearExpr.term(variable, -weight));
+    }
+    weight *= rounds * variables.length + 1;
+  }
+  return terms;
+}
+
+// relax may return variables that let one kind of rule bend. See tradeoffs.js.
+export function buildCpSatModel(input, cpSatApi, relax = () => ({})) {
   if (!cpSatApi?.CpModel || !cpSatApi?.LinearExpr) {
     throw new TypeError('buildCpSatModel requires CpModel and LinearExpr');
   }
@@ -361,6 +415,15 @@ export function buildCpSatModel(input, cpSatApi) {
   const model = new cpSatApi.CpModel();
   const x = makeVariableGrid(participants, tables, rounds);
   addParticipantVariables(model, x, participants, tables, rounds);
+  const slack = relax({
+    model,
+    LinearExpr: cpSatApi.LinearExpr,
+    participants,
+    tables,
+    rounds,
+    sameOncePairs,
+    neverTogetherPairs,
+  });
   addOneTablePerParticipantAndRound(model, x, participants, tables, rounds);
 
   const tableSizeVars = addTableBalance(
@@ -372,7 +435,14 @@ export function buildCpSatModel(input, cpSatApi) {
     rounds
   );
   fixHostAssignments(model, x, tables, rounds);
-  applyNeverTogetherConstraints(model, x, neverTogetherPairs, tables, rounds);
+  applyNeverTogetherConstraints(
+    model,
+    x,
+    neverTogetherPairs,
+    tables,
+    rounds,
+    slack.clashes
+  );
 
   const { meetByPairAndRound, meetByPairAndHost } = addSameOnce(
     model,
@@ -380,7 +450,8 @@ export function buildCpSatModel(input, cpSatApi) {
     x,
     sameOncePairs,
     tables,
-    rounds
+    rounds,
+    slack.extraMeetings
   );
   const globalPairVars = addGlobalPairwiseUnique(
     model,
@@ -388,7 +459,8 @@ export function buildCpSatModel(input, cpSatApi) {
     x,
     participants,
     tables,
-    rounds
+    rounds,
+    slack.extraMeetings
   );
   const { visitedAny, distinctPairHost } = addHostDiversity(
     model,
@@ -405,7 +477,15 @@ export function buildCpSatModel(input, cpSatApi) {
       cpSatApi,
       meetByPairAndRound,
       visitedAny,
-      distinctPairHost
+      distinctPairHost,
+      buildSlackTerms(
+        cpSatApi.LinearExpr,
+        slack,
+        sameOncePairs,
+        participants,
+        tables,
+        rounds
+      )
     )
   );
 
@@ -424,10 +504,11 @@ export function buildCpSatModel(input, cpSatApi) {
     meetByPairAndHost,
     visitedAny,
     distinctPairHost,
+    hardNeverTogetherPairs: slack.clashes ? [] : neverTogetherPairs,
   };
 }
 
-function hasSolution(status) {
+export function hasSolution(status) {
   return SOLUTION_STATUSES.has(status);
 }
 
@@ -535,17 +616,90 @@ export function mapCpSatResponse(input, modelData, solver, status) {
   };
 }
 
-export async function solveSchedule(input, { cpSatApi } = {}) {
+// Guests sit in rows of one per table. Each row shifts by its own number every
+// round, and one more round seats each row together.
+function rotationTable(participant, round, tables) {
+  if (participant <= tables) return participant;
+  const column = participant - tables - 1;
+  const row = Math.floor(column / tables);
+  const turn = round % (tables + 1);
+  return ((turn === tables ? row : column + turn * row) % tables) + 1;
+}
+
+// Hints the seating closest to the rotation that keeps the hard rules.
+async function hintSeats(cpSatApi, modelData, maxSeconds) {
+  const { participants, tables, rounds } = modelData;
+  const { LinearExpr } = cpSatApi;
+  const model = new cpSatApi.CpModel();
+  const seats = makeVariableGrid(participants, tables, rounds);
+  addParticipantVariables(model, seats, participants, tables, rounds);
+  addOneTablePerParticipantAndRound(model, seats, participants, tables, rounds);
+  addTableBalance(model, LinearExpr, seats, participants, tables, rounds);
+  fixHostAssignments(model, seats, tables, rounds);
+  applyNeverTogetherConstraints(
+    model,
+    seats,
+    modelData.hardNeverTogetherPairs,
+    tables,
+    rounds
+  );
+  model.maximize(
+    LinearExpr.sum(
+      seats
+        .slice(1)
+        .flatMap((byTable, index) =>
+          Array.from(
+            { length: rounds },
+            (_value, round) =>
+              byTable[rotationTable(index + 1, round, tables)][round]
+          )
+        )
+    )
+  );
+
+  const solver = new cpSatApi.CpSolver();
+  solver.parameters.maxTimeInSeconds = maxSeconds;
+  solver.parameters.numSearchWorkers = 1;
+  const status = getSolverStatus(solver, await solver.solve(model));
+  if (hasSolution(status)) {
+    const targets = modelData.x.flat(2);
+    seats.flat(2).forEach((seat, index) => {
+      modelData.model.addHint(targets[index], solver.value(seat));
+    });
+  }
+  return solver.wallTime;
+}
+
+export async function solveSchedule(
+  input,
+  { cpSatApi, relax, timeShare = 1 } = {}
+) {
   const api = cpSatApi ?? (await import('or-tools-wasm/cp-sat'));
-  const modelData = buildCpSatModel(input, api);
+  const modelData = buildCpSatModel(input, api, relax);
   const solver = new api.CpSolver();
   const timeLimitSeconds = Number(input.time_limit_seconds ?? 60);
   if (!Number.isSafeInteger(timeLimitSeconds) || timeLimitSeconds < 1) {
     throw new RangeError('time_limit_seconds must be a positive integer');
   }
-  solver.parameters.maxTimeInSeconds = timeLimitSeconds;
+  let seconds = timeLimitSeconds * timeShare;
+  if (relax) {
+    seconds -= await hintSeats(api, modelData, seconds / 2);
+    // With symmetry detection, presolve took twice as long and lost the hinted seats.
+    solver.parameters.symmetryLevel = 0;
+  }
+  solver.parameters.maxTimeInSeconds = seconds;
   solver.parameters.numSearchWorkers = 1;
 
   const status = await solver.solve(modelData.model);
-  return mapCpSatResponse(input, modelData, solver, status);
+  const result = mapCpSatResponse(input, modelData, solver, status);
+  if (relax && hasSolution(result.solver_status)) {
+    const total = (variables) =>
+      Number(solver.value(api.LinearExpr.sum([...variables.values()])));
+    // The solver's own value also contains the cost.
+    result.objective_value =
+      1000 * result.satisfied_same_once_pairs.length +
+      total(modelData.visitedAny) +
+      5 * total(modelData.distinctPairHost);
+  }
+  return result;
 }

@@ -881,7 +881,8 @@
   background: var(--mint-soft);
 }
 
-.pair-badge.unsatisfied {
+.pair-badge.unsatisfied,
+.pair-badge.repeated {
   border-color: var(--gold-line);
   color: var(--gold-ink);
   background: var(--gold-soft);
@@ -891,6 +892,36 @@
   border-color: var(--coral-line);
   color: var(--danger-ink);
   background: var(--coral-soft);
+}
+
+.tradeoff-notice {
+  margin: 1rem 0 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--gold-line);
+  border-radius: 15px;
+  color: var(--gold-ink);
+  background: var(--gold-soft);
+  overflow-wrap: anywhere;
+}
+
+.tradeoff-options {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tradeoff-options li {
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.tradeoff-options p {
+  margin: 0.7rem 0 0;
 }
 
 .error-message {
