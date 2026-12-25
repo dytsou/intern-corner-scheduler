@@ -1,3 +1,5 @@
+import { findName } from '../services/roster';
+
 function PairStatus({ schedule }) {
   const renderPairSection = (title, pairs, className) => {
     if (pairs.length === 0) return null;
@@ -14,7 +16,9 @@ function PairStatus({ schedule }) {
                 .join('-')}
               className={`pair-badge ${className}`}
             >
-              {pair[0]} × {pair[1]}
+              {pair
+                .map((id) => findName(schedule.roster, id) ?? id)
+                .join(' × ')}
             </span>
           ))}
         </div>

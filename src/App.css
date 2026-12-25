@@ -270,7 +270,8 @@
   margin-inline: auto;
 }
 
-.solver-status {
+.solver-status,
+.roster-summary {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -339,7 +340,8 @@
   font-weight: 750;
 }
 
-.form-group input[type='number'] {
+.form-group input[type='number'],
+.form-group textarea {
   width: 100%;
   min-width: 0;
   min-height: 54px;
@@ -355,15 +357,59 @@
     background-color 150ms ease;
 }
 
-.form-group input[type='number']:hover {
+.form-group input[type='number']:hover,
+.form-group textarea:hover {
   border-color: var(--accent);
 }
 
 .form-group input[type='number']:focus-visible,
-.pair-item input:focus-visible {
+.form-group textarea:focus-visible,
+.pair-item input:focus-visible,
+.pair-item select:focus-visible {
   border-color: var(--accent);
   outline-color: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-ring);
+}
+
+.form-group input[readonly] {
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.form-group textarea {
+  display: block;
+  resize: vertical;
+}
+
+.form-group input[type='file'] {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.form-group input[type='file']::file-selector-button {
+  min-height: 48px;
+  margin-right: 0.7rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+  color: var(--accent-ink);
+  background: var(--sheet);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 780;
+}
+
+.roster-inputs {
+  display: grid;
+  gap: 0.9rem;
+  margin-block: 0.9rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .form-group small,
@@ -450,7 +496,8 @@
   font-weight: 800;
 }
 
-.pair-item input {
+.pair-item input,
+.pair-item select {
   width: 100%;
   min-width: 0;
   min-height: 46px;
@@ -600,6 +647,7 @@
   color: var(--accent-ink);
   background: var(--sheet);
   font-size: 0.82rem;
+  text-decoration: none;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -768,6 +816,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.participant-badge,
+.pair-badge {
+  overflow-wrap: anywhere;
 }
 
 .participant-badge {
