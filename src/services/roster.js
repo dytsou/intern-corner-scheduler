@@ -16,7 +16,7 @@ const GUEST_VALUES = new Set(['', '0', 'n', 'no', 'false', '否']);
 function readRows(text) {
   const delimiter = text.includes('\t') ? '\t' : ',';
   const cellPattern = new RegExp(
-    `(?:"([^"]*(?:""[^"]*)*)"|((?!")[^${delimiter}\\r\\n]*))(${delimiter}|\\r\\n?|\\n|$)`,
+    String.raw`(?:"([^"]*(?:""[^"]*)*)"|((?!")[^${delimiter}\r\n]*))(${delimiter}|\r\n?|\n|$)`,
     'y'
   );
   const rows = [[]];
