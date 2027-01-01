@@ -41,7 +41,7 @@ jobs:
 
       - name: Publish to npmjs
         id: npmjs
-        uses: dytsou/release/npm-publish@2cd0db49a208aa8c039390cfc94f9ca8222ff86e # v1.4.1
+        uses: dytsou/release/npm-publish@ca45691cb841ae4c22b0813fea754f0d1dd0eef8 # v1.8.2
 
       - name: Publish to GitHub Packages
         id: ghpkg
